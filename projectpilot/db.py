@@ -7,6 +7,8 @@ so all the SQL lives in one place.
 import sqlite3
 from pathlib import Path
 
+import pandas as pd
+
 # The database file lives in the data/ folder:
 #   this file is projectpilot/db.py -> go up one folder -> data/projectpilot.db
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "projectpilot.db"
@@ -74,6 +76,64 @@ def list_tables():
     rows = conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").fetchall()
     conn.close()
     return [row[0] for row in rows]
+
+
+def get_documents(kind):
+    """Return the register for 'External' or 'Internal' documents, with each document's CURRENT revision.
+
+    The current revision is the latest row in the revisions table for that document.
+    """
+    sql = """
+        SELECT d.document_no   AS "Document No.",
+               d.title         AS "Title",
+               d.originator    AS "Originator",
+               d.owner         AS "Owner",
+               r.rev           AS "Rev",
+               r.status        AS "Status",
+               d.review_code   AS "Review Code",
+               r.issue_date    AS "Last Issued"
+        FROM documents d
+        JOIN projects  p ON p.id = d.project_id
+        JOIN revisions r ON r.document_id = d.id
+        WHERE p.kind = ?
+          AND r.id = (SELECT r2.id FROM revisions r2
+                      WHERE r2.document_id = d.id
+                      ORDER BY r2.issue_date DESC, r2.id DESC
+                      LIMIT 1)
+        ORDER BY d.document_no
+    """
+    conn = get_connection()
+    df = pd.read_sql_query(sql, conn, params=(kind,))
+    conn.close()
+    return df
+
+
+def get_revision_history(document_no):
+    """Return every revision of one document, oldest first."""
+    sql = """
+        SELECT r.rev          AS "Rev",
+               r.issue_date   AS "Date",
+               r.status       AS "Status",
+               r.description  AS "Description of Change",
+               r.prepared_by  AS "Prepared By",
+               r.approved_by  AS "Approved By"
+        FROM revisions r
+        JOIN documents d ON d.id = r.document_id
+        WHERE d.document_no = ?
+        ORDER BY r.issue_date, r.id
+    """
+    conn = get_connection()
+    df = pd.read_sql_query(sql, conn, params=(document_no,))
+    conn.close()
+    return df
+
+
+def count_rows(table):
+    """Return how many rows a table has."""
+    conn = get_connection()
+    count = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+    conn.close()
+    return count
 
 
 # This block only runs when you run the file directly:
