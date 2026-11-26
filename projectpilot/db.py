@@ -128,6 +128,38 @@ def get_revision_history(document_no):
     return df
 
 
+def get_projects(kind):
+    """Return the project (External) or company (Internal) codes, e.g. ['090512C']."""
+    conn = get_connection()
+    rows = conn.execute("SELECT code FROM projects WHERE kind = ? ORDER BY code", (kind,)).fetchall()
+    conn.close()
+    return [row[0] for row in rows]
+
+
+def add_document(document_no, title, project_code, originator, owner, review_code,
+                 rev, issue_date, status, description, prepared_by, approved_by):
+    """Save a new document AND its first revision.
+
+    Both are saved together: if either one fails, neither is saved.
+    Raises sqlite3.IntegrityError if the Document No. already exists.
+    """
+    conn = get_connection()
+    try:
+        cursor = conn.execute(
+            """INSERT INTO documents (document_no, title, project_id, originator, owner, review_code)
+               VALUES (?, ?, (SELECT id FROM projects WHERE code = ?), ?, ?, ?)""",
+            (document_no, title, project_code, originator, owner, review_code),
+        )
+        conn.execute(
+            """INSERT INTO revisions (document_id, rev, issue_date, status, description, prepared_by, approved_by)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (cursor.lastrowid, rev, issue_date, status, description, prepared_by, approved_by),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def count_rows(table):
     """Return how many rows a table has."""
     conn = get_connection()
