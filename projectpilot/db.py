@@ -136,6 +136,21 @@ def get_projects(kind):
     return [row[0] for row in rows]
 
 
+def get_people(column):
+    """Return every name already used in one column, sorted A-Z.
+
+    column can be "prepared_by", "approved_by" (revisions table) or "owner" (documents table).
+    The list grows on its own: a new name saved once appears in the list next time.
+    """
+    table = "documents" if column == "owner" else "revisions"
+    conn = get_connection()
+    rows = conn.execute(
+        f"SELECT DISTINCT {column} FROM {table} WHERE {column} IS NOT NULL AND {column} != '' ORDER BY {column}"
+    ).fetchall()
+    conn.close()
+    return [row[0] for row in rows]
+
+
 def add_document(document_no, title, project_code, originator, owner, review_code,
                  rev, issue_date, status, description, prepared_by, approved_by):
     """Save a new document AND its first revision.

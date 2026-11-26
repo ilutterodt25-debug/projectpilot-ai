@@ -4,7 +4,7 @@ from datetime import date
 import pandas as pd
 import streamlit as st
 
-from projectpilot.db import add_document, get_documents, get_projects, get_revision_history
+from projectpilot.db import add_document, get_documents, get_people, get_projects, get_revision_history
 from projectpilot.tools import (
     DEPARTMENTS,
     DOC_TYPES,
@@ -133,7 +133,10 @@ with tab_new:
                 review_code = st.selectbox("Review Code", REVIEW_CODES)
                 owner = None
             else:
-                owner = st.text_input("Owner", placeholder="e.g. Lead Structural Engineer")
+                owner = st.selectbox(
+                    "Owner", get_people("owner"), index=None,
+                    placeholder="Choose, or type a new name", accept_new_options=True,
+                )
                 originator = None
                 review_code = None
 
@@ -147,8 +150,16 @@ with tab_new:
             rev = st.text_input("Rev", placeholder="A for IFR/IFQ/IFIN, 0 for IFC/IFI/IFP/IFE/ASB")
             issue_date = st.date_input("Issue date", value=date.today())
             description = st.text_input("Description", value="First issue")
-            prepared_by = st.text_input("Prepared by")
-            approved_by = st.text_input("Approved by")
+            # Dropdowns built from the names already in the database.
+            # accept_new_options=True lets you type a name that isn't in the list yet.
+            prepared_by = st.selectbox(
+                "Prepared by", get_people("prepared_by"), index=None,
+                placeholder="Choose, or type a new name", accept_new_options=True,
+            )
+            approved_by = st.selectbox(
+                "Approved by", get_people("approved_by"), index=None,
+                placeholder="Choose, or type a new name", accept_new_options=True,
+            )
 
         submitted = st.form_submit_button("Register document", type="primary")
 
