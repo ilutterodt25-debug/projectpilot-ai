@@ -104,6 +104,12 @@ def seed():
 
     conn.commit()
     conn.close()
+def ensure_database():
+    """Create and fill the database if it is missing or empty (e.g. on a fresh cloud server)."""
+    create_tables()
+    if count_rows("documents") == 0:
+        seed()
+
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@ from datetime import date
 import pandas as pd
 import streamlit as st
 
+from projectpilot.seed import ensure_database
 from projectpilot.db import add_document, get_documents, get_people, get_projects, get_revision_history
 from projectpilot.tools import (
     DEPARTMENTS,
@@ -16,6 +17,7 @@ from projectpilot.tools import (
     validate_new_document,
 )
 
+ensure_database()
 st.set_page_config(page_title="Documents | ProjectPilot AI", page_icon="📄", layout="wide")
 
 st.title("📄 Document Register")
