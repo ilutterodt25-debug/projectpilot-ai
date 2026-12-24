@@ -175,6 +175,38 @@ def add_document(document_no, title, project_code, originator, owner, review_cod
         conn.close()
 
 
+def get_current_register():
+    """Return EVERY document (external and internal) with its CURRENT revision details.
+
+    Used by the assistant, which needs to search across both registers at once.
+    """
+    sql = """
+        SELECT p.kind          AS kind,
+               d.document_no   AS document_no,
+               d.title         AS title,
+               d.originator    AS originator,
+               d.owner         AS owner,
+               d.review_code   AS review_code,
+               r.rev           AS rev,
+               r.status        AS status,
+               r.issue_date    AS issue_date,
+               r.prepared_by   AS prepared_by,
+               r.approved_by   AS approved_by
+        FROM documents d
+        JOIN projects  p ON p.id = d.project_id
+        JOIN revisions r ON r.document_id = d.id
+        WHERE r.id = (SELECT r2.id FROM revisions r2
+                      WHERE r2.document_id = d.id
+                      ORDER BY r2.issue_date DESC, r2.id DESC
+                      LIMIT 1)
+        ORDER BY p.kind, d.document_no
+    """
+    conn = get_connection()
+    df = pd.read_sql_query(sql, conn)
+    conn.close()
+    return df
+
+
 def count_rows(table):
     """Return how many rows a table has."""
     conn = get_connection()
